@@ -21,10 +21,11 @@ Each subdirectory contains a standalone Go program demonstrating a specific krt 
 | 2 | [`02-one-to-many`](./02-one-to-many/) | `NewManyCollection` | 1:many transformation — one input produces multiple outputs |
 | 3 | [`03-collection-dependencies`](./03-collection-dependencies/) | `Fetch` | Transformations that depend on multiple collections |
 | 4 | [`04-indexes`](./04-indexes/) | `NewIndex` + `FilterIndex` | Efficient lookups via indexed collections |
-| 5 | [`05-many-from-nothing`](./05-many-from-nothing/) | `NewManyFromNothing` | Collections with no primary input dependency |
-| 6 | [`06-static-collections`](./06-static-collections/) | `NewStatic` / `NewStaticCollection` | Manually managed collections and singletons |
-| 7 | [`07-recompute-triggers`](./07-recompute-triggers/) | `RecomputeTrigger` | Escape hatch for external state dependencies |
-| 8 | [`08-join-collections`](./08-join-collections/) | `JoinCollection` | Merging multiple collections of the same type |
+| 5 | [`05-event-handling`](./05-event-handling/) | `Register` / `RegisterBatch` | Subscribing to collection changes at system boundaries |
+| 6 | [`06-many-from-nothing`](./06-many-from-nothing/) | `NewManyFromNothing` | Collections with no primary input dependency |
+| 7 | [`07-static-collections`](./07-static-collections/) | `NewStatic` / `NewStaticCollection` | Manually managed collections and singletons |
+| 8 | [`08-recompute-triggers`](./08-recompute-triggers/) | `RecomputeTrigger` | Escape hatch for external state dependencies |
+| 9 | [`09-join-collections`](./09-join-collections/) | `JoinCollection` | Merging multiple collections of the same type |
 
 ## Running the Demos
 
