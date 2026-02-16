@@ -39,23 +39,23 @@ go run main.go
 
 ## Istio Codebase Example
 
-**File**: [`pilot/pkg/serviceregistry/kube/controller/ambient/ambientindex.go`](https://github.com/istio/istio/blob/master/pilot/pkg/serviceregistry/kube/controller/ambient/ambientindex.go)
+**File**: [`pilot/pkg/config/kube/ingress/ingress.go`](https://github.com/istio/istio/blob/master/pilot/pkg/config/kube/ingress/ingress.go)
 
-In Istio's ambient controller, indexes are used heavily for efficient lookups. For example, services are indexed by their owning waypoint hostname:
-
-```go
-ServiceInfosByOwningWaypointHostname := krt.NewIndex(WorkloadServices, "namespaceHostname",
-    func(s model.ServiceInfo) []NamespaceHostname {
-        // Extract the waypoint hostname to use as the index key
-        ...
-    })
-```
-
-This index is then used with `FilterIndex` in [`pilot/pkg/config/kube/gateway/gateway_collection.go`](https://github.com/istio/istio/blob/master/pilot/pkg/config/kube/gateway/gateway_collection.go):
+Istio builds a namespace index for Pods once, then uses it to limit pod lookups to the ingress namespace.
 
 ```go
-listenersFromSets := krt.Fetch(ctx, listenerSets,
-    krt.FilterIndex(listenerIndex, config.NamespacedName(obj)))
+podsByNamespace := krt.NewNamespaceIndex(pods)
 ```
 
-This pattern allows O(1) lookups instead of scanning all services every time a waypoint changes.
+That index is later consumed with `FilterIndex` during a fetch:
+
+```go
+igPods := krt.Fetch(
+    ctx,
+    pods,
+    krt.FilterLabel(igSelector),
+    krt.FilterIndex(podsByNamespace, IngressNamespace),
+)
+```
+
+This is a small and concrete example of index usage: instead of scanning all Pods, krt will first narrow to a namespace, then applies label filtering.

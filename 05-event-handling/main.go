@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"istio.io/istio/pkg/kube/controllers"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -79,14 +80,14 @@ func main() {
 	fmt.Println()
 
 	routeConfigs.Register(func(ev krt.Event[RouteConfig]) {
-		switch {
-		case ev.Old == nil && ev.New != nil:
+		switch ev.Event {
+		case controllers.EventAdd:
 			fmt.Printf("  [LOG] RouteConfig ADDED: %s -> host=%s, cluster=%s\n",
 				ev.New.Name, ev.New.Hostname, ev.New.Cluster)
-		case ev.Old != nil && ev.New != nil:
+		case controllers.EventUpdate:
 			fmt.Printf("  [LOG] RouteConfig UPDATED: %s (host: %s -> %s)\n",
 				ev.New.Name, ev.Old.Hostname, ev.New.Hostname)
-		case ev.Old != nil && ev.New == nil:
+		case controllers.EventDelete:
 			fmt.Printf("  [LOG] RouteConfig DELETED: %s\n", ev.Old.Name)
 		}
 	})

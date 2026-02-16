@@ -36,11 +36,9 @@ go run main.go
 
 **File**: [`pilot/pkg/serviceregistry/kube/controller/ambient/services.go`](https://github.com/istio/istio/blob/master/pilot/pkg/serviceregistry/kube/controller/ambient/services.go)
 
-In Istio's ambient controller, `NewManyCollection` transforms `ServiceEntry` objects into multiple `ServiceInfo` objects, since a single ServiceEntry can define multiple services:
+In Istio's ambient controller, `NewManyCollection` transforms `ServiceEntry` objects into multiple `ServiceInfo` objects, since a single ServiceEntry can define multiple services/hostnames:
 
 ```go
 ServiceEntriesInfo := krt.NewManyCollection(serviceEntries, a.serviceEntryServiceBuilder(waypoints, namespaces),
     opts.WithName("ServiceEntriesInfo")...)
 ```
-
-Another clear example is in the Gateway API route handling at [`pilot/pkg/config/kube/gateway/route_collections.go`](https://github.com/istio/istio/blob/master/pilot/pkg/config/kube/gateway/route_collections.go), where one `HTTPRoute` produces multiple `AncestorBackend` objects.
