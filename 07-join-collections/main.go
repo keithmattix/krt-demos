@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -81,6 +82,9 @@ func main() {
 	serviceEntryWorkloads.UpdateObject(Workload{
 		Name: "external-api", Namespace: "external", Source: "service-entry", IP: "203.0.113.1",
 	})
+	kube.WaitForCacheSync("adding workloads", stop, func() bool {
+		return len(allWorkloads.List()) == 4
+	})
 	fmt.Println()
 
 	// List all workloads — they come from a single unified collection.
@@ -99,6 +103,12 @@ func main() {
 	// Delete a workload from one source.
 	fmt.Println("Deleting external-api service entry workload...")
 	serviceEntryWorkloads.DeleteObject("external/external-api")
+	kube.WaitForCacheSync("updating joined workloads", stop, func() bool {
+		vm := allWorkloads.GetKey("default/legacy-vm-1")
+		return vm != nil && vm.IP == "192.168.1.99" &&
+			allWorkloads.GetKey("external/external-api") == nil &&
+			len(allWorkloads.List()) == 3
+	})
 	fmt.Println()
 
 	fmt.Println("Final workloads:")

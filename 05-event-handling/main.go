@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/controllers"
 	"istio.io/istio/pkg/kube/krt"
 )
@@ -136,12 +137,19 @@ func main() {
 	// --- Delete a route ---
 	fmt.Println("Deleting 'api-route'...")
 	routes.DeleteObject("default/api-route")
+	kube.WaitForCacheSync("deleting api-route", stop, func() bool {
+		return routeConfigs.GetKey("default/api-route") == nil && len(routeConfigs.List()) == 1
+	})
 	fmt.Println()
 
 	// --- RegisterBatch with runExistingState=true ---
 	fmt.Println("--- RegisterBatch with runExistingState=true ---")
 	fmt.Println("Registering a NEW batch handler that receives existing state...")
 	fmt.Println()
+	kube.WaitForCacheSync("sync before existing-state batch", stop, func() bool {
+		return routeConfigs.GetKey("default/web-route") != nil &&
+			routeConfigs.GetKey("default/api-route") == nil
+	})
 
 	routeConfigs.RegisterBatch(func(events []krt.Event[RouteConfig]) {
 		names := make([]string, 0, len(events))
@@ -171,6 +179,9 @@ func main() {
 		Hostname: "demo.example.com", Backend: "demo-svc",
 	})
 	fmt.Println()
+	kube.WaitForCacheSync("waiting for xds pushes", stop, func() bool {
+		return xds.pushCount > 0
+	})
 
 	fmt.Printf("Total XDS pushes: %d\n", xds.pushCount)
 }

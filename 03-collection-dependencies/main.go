@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -138,6 +139,18 @@ func main() {
 		Name: "db-pod-1", Namespace: "default", IP: "10.0.1.1",
 		Labels: map[string]string{"app": "db"},
 	})
+	kube.WaitForCacheSync("adding non-matching endpoint", stop, func() bool {
+		swe := servicesWithEndpoints.GetKey("default/web-svc")
+		if swe == nil || len(swe.EndpointIPs) != 2 {
+			return false
+		}
+		for _, ip := range swe.EndpointIPs {
+			if ip == "10.0.1.1" {
+				return false
+			}
+		}
+		return true
+	})
 	fmt.Println()
 
 	// Show current state.
@@ -153,6 +166,18 @@ func main() {
 	endpoints.UpdateObject(Endpoint{
 		Name: "web-pod-1", Namespace: "default", IP: "10.0.0.99",
 		Labels: map[string]string{"app": "web"},
+	})
+	kube.WaitForCacheSync("updating web endpoint", stop, func() bool {
+		swe := servicesWithEndpoints.GetKey("default/web-svc")
+		if swe == nil {
+			return false
+		}
+		for _, ip := range swe.EndpointIPs {
+			if ip == "10.0.0.99" {
+				return true
+			}
+		}
+		return false
 	})
 	fmt.Println()
 

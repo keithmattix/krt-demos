@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -103,6 +104,9 @@ func main() {
 
 	fmt.Println("Discovering cluster 'eu-west-1'...")
 	store.AddCluster(Cluster{ID: "eu-west-1", Endpoint: "https://eu-west-1.example.com", Ready: true})
+	kube.WaitForCacheSync("discovering clusters", stop, func() bool {
+		return len(clusters.List()) == 2
+	})
 	fmt.Println()
 
 	fmt.Println("Known clusters:")
@@ -114,6 +118,9 @@ func main() {
 	// Remove a cluster.
 	fmt.Println("Removing cluster 'us-east-1'...")
 	store.RemoveCluster("us-east-1")
+	kube.WaitForCacheSync("removing us-east-1", stop, func() bool {
+		return clusters.GetKey("us-east-1") == nil && len(clusters.List()) == 1
+	})
 	fmt.Println()
 
 	fmt.Println("Final clusters:")

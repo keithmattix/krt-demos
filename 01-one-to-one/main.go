@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -79,6 +80,10 @@ func main() {
 	pods.UpdateObject(Pod{Name: "api-def", Namespace: "default", IP: "10.0.0.2", NodeName: "node-2"})
 	pods.UpdateObject(Pod{Name: "db-ghi", Namespace: "database", IP: "10.0.1.1", NodeName: "node-1"})
 	fmt.Println()
+	// Wait for the derived collection to reflect the new source pods.
+	kube.WaitForCacheSync("adding source pods", stop, func() bool {
+		return len(simplePods.List()) == 3
+	})
 
 	// List the derived SimplePods.
 	fmt.Println("SimplePods in collection:")
@@ -90,7 +95,10 @@ func main() {
 	// Update a pod's IP — only that SimplePod is recomputed.
 	fmt.Println("Updating pod web-abc IP to 10.0.0.99...")
 	pods.UpdateObject(Pod{Name: "web-abc", Namespace: "default", IP: "10.0.0.99", NodeName: "node-1"})
-
+	kube.WaitForCacheSync("updating web-abc", stop, func() bool {
+		sp := simplePods.GetKey("default/web-abc")
+		return sp != nil && sp.IP == "10.0.0.99"
+	})
 	// Fetch by key.
 	if sp := simplePods.GetKey("default/web-abc"); sp != nil {
 		fmt.Printf("Fetched by key: %s -> IP: %s\n", sp.ResourceName(), sp.IP)
@@ -100,6 +108,9 @@ func main() {
 	// Delete a pod.
 	fmt.Println("Deleting pod api-def...")
 	pods.DeleteObject("default/api-def")
+	kube.WaitForCacheSync("deleting api-def", stop, func() bool {
+		return simplePods.GetKey("default/api-def") == nil
+	})
 	fmt.Println()
 
 	fmt.Println("Final SimplePods:")

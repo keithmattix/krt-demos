@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -67,6 +68,9 @@ func main() {
 	pods.UpdateObject(Pod{Name: "db-1", Namespace: "database", NodeName: "node-a"})
 	pods.UpdateObject(Pod{Name: "db-2", Namespace: "database", NodeName: "node-b"})
 	pods.UpdateObject(Pod{Name: "cache-1", Namespace: "cache", NodeName: "node-c"})
+	kube.WaitForCacheSync("adding pods", stop, func() bool {
+		return len(pods.List()) == 6
+	})
 	fmt.Println()
 
 	// Direct index lookup — no dependency tracking, just fast O(1) lookup.
@@ -104,6 +108,14 @@ func main() {
 		},
 		append(opts, krt.WithName("NodePodCounts"))...,
 	)
+	kube.WaitForCacheSync("creating node pod counts", stop, func() bool {
+		if len(nodePodCounts.List()) != 3 {
+			return false
+		}
+		return nodePodCounts.GetKey("node-a") != nil &&
+			nodePodCounts.GetKey("node-b") != nil &&
+			nodePodCounts.GetKey("node-c") != nil
+	})
 
 	fmt.Println("Pod counts per node:")
 	for _, npc := range nodePodCounts.List() {
@@ -114,6 +126,10 @@ func main() {
 	// Add a pod and see the count update.
 	fmt.Println("Adding pod 'web-3' to node-c...")
 	pods.UpdateObject(Pod{Name: "web-3", Namespace: "default", NodeName: "node-c"})
+	kube.WaitForCacheSync("adding web-3", stop, func() bool {
+		npc := nodePodCounts.GetKey("node-c")
+		return npc != nil && npc.Count == 2
+	})
 
 	fmt.Println("Updated pod counts:")
 	for _, npc := range nodePodCounts.List() {

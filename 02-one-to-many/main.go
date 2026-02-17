@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"istio.io/istio/pkg/kube"
 	"istio.io/istio/pkg/kube/krt"
 )
 
@@ -116,6 +117,9 @@ func main() {
 			{Name: "metrics", Protocol: "TCP", Port: 9091},
 		},
 	})
+	kube.WaitForCacheSync("adding services", stop, func() bool {
+		return len(servicePorts.List()) == 5
+	})
 	fmt.Println()
 
 	// List all derived ServicePorts.
@@ -133,6 +137,11 @@ func main() {
 		Ports: []Port{
 			{Name: "http", Protocol: "TCP", Port: 80},
 		},
+	})
+	kube.WaitForCacheSync("updating web service ports", stop, func() bool {
+		return servicePorts.GetKey("default/web/http") != nil &&
+			servicePorts.GetKey("default/web/https") == nil &&
+			len(servicePorts.List()) == 4
 	})
 	fmt.Println()
 
